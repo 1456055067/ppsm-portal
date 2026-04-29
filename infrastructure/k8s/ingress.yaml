@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ppsm-ingress
+  namespace: ppsm-portal
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # SC-8 - TLS only
+spec:
+  tls:
+    - hosts: [ppsm.example.mil]
+      secretName: ppsm-tls
+  rules:
+    - host: ppsm.example.mil
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: ppsm-backend, port: { number: 80 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: ppsm-frontend, port: { number: 80 } } }

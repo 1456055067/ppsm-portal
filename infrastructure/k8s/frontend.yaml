@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ppsm-frontend
+  namespace: ppsm-portal
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: ppsm-frontend }
+  template:
+    metadata:
+      labels: { app: ppsm-frontend }
+    spec:
+      containers:
+      - name: frontend
+        image: ppsm/frontend:0.1.0
+        ports: [{ containerPort: 5173 }]
+        readinessProbe:
+          httpGet: { path: /, port: 5173 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ppsm-frontend
+  namespace: ppsm-portal
+spec:
+  selector: { app: ppsm-frontend }
+  ports: [{ port: 80, targetPort: 5173 }]

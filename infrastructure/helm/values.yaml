@@ -1,0 +1,22 @@
+backend:
+  image: ppsm/backend
+  tag: 0.1.0
+  replicas: 2
+  resources:
+    requests: { cpu: "100m", memory: "256Mi" }
+    limits:   { cpu: "1000m", memory: "1Gi" }
+  env: {}
+
+frontend:
+  image: ppsm/frontend
+  tag: 0.1.0
+  replicas: 2
+
+postgres:
+  external: false
+  url: ""
+
+ingress:
+  enabled: true
+  host: ppsm.example.mil
+  tlsSecret: ppsm-tls

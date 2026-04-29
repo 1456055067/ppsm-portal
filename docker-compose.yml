@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ppsm
+      POSTGRES_PASSWORD: ppsm
+      POSTGRES_DB: ppsm
+    ports: ["5432:5432"]
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ppsm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PPSM_DATABASE_URL: postgresql+psycopg://ppsm:ppsm@db:5432/ppsm
+      PPSM_SECRET_KEY: dev-secret-key-32-bytes-long!!!!
+      PPSM_ENCRYPTION_KEY: dev-enc-key-must-be-32-bytes!!!!
+      PPSM_CORS_ORIGINS: '["http://localhost:5173"]'
+      PPSM_MOCK_FIREWALL_URL: http://mock-firewall:9000
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+    ports: ["8000:8000"]
+    volumes:
+      - ./backend:/app
+      - ./seed:/seed:ro
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports: ["5173:5173"]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  mock-firewall:
+    build: ./infrastructure/mock-firewall
+    ports: ["9000:9000"]
+
+volumes:
+  pg-data:
